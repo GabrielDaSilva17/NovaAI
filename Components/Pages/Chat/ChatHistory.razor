@@ -1,0 +1,97 @@
+@page "/chat"
+@using NovaAI.Models
+@using NovaAI.Services
+@inject ChatHistoryStore Historico
+@inject NavigationManager Navigation
+
+<PageTitle>Histórico - NovaAI</PageTitle>
+
+<div class="content">
+    <div class="container-narrow">
+        <header class="d-flex justify-between align-center mb-6">
+            <div>
+                <h1 class="mb-1">Histórico</h1>
+                <p class="m-0 text-secondary">Retome uma conversa anterior.</p>
+            </div>
+            <FluentButton Appearance="ButtonAppearance.Primary"
+                          IconStart="@(new Icons.Regular.Size16.Add())"
+                          @onclick="IniciarNovoChat">
+                Novo chat
+            </FluentButton>
+        </header>
+
+        @if (_carregando)
+        {
+            <div class="history-loading" role="status">Carregando histórico...</div>
+        }
+        else if (_conversas.Count == 0)
+        {
+            <div class="card history-empty">
+                <FluentIcon Value="@(new Icons.Regular.Size24.Chat())" />
+                <h2 class="text-xl mb-1">Nenhuma conversa salva</h2>
+                <p class="text-secondary mb-4">Suas conversas aparecerão aqui depois que você conversar com a NovaAI.</p>
+                <FluentButton Appearance="ButtonAppearance.Primary"
+                              IconStart="@(new Icons.Regular.Size16.Add())"
+                              @onclick="IniciarNovoChat">
+                    Iniciar um chat
+                </FluentButton>
+            </div>
+        }
+        else
+        {
+            <div class="history-grid">
+                @foreach (var conversa in _conversas)
+                {
+                    <article class="card history-card" @key="conversa.Id">
+                        <a class="history-card-link" href="@($"/chat/{conversa.Id}")">
+                            <h2 class="text-md font-semibold mb-2">@conversa.Titulo</h2>
+                            <p class="text-sm text-secondary mb-3">@ObterPrevia(conversa)</p>
+                            <time class="text-xs text-tertiary" datetime="@conversa.AtualizadaEm.ToString("O")">
+                                @conversa.AtualizadaEm.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                            </time>
+                        </a>
+                        <FluentButton Appearance="ButtonAppearance.Transparent"
+                                      class="history-delete"
+                                      IconStart="@(new Icons.Regular.Size24.Delete())"
+                                      Title="Excluir conversa"
+                                      aria-label="@($"Excluir conversa: {conversa.Titulo}")"
+                                      @onclick="() => ExcluirAsync(conversa.Id)" />
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<ChatConversa> _conversas = [];
+    private bool _carregando = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _conversas = (await Historico.ListarAsync()).ToList();
+        _carregando = false;
+        StateHasChanged();
+    }
+
+    private static string ObterPrevia(ChatConversa conversa)
+    {
+        var ultimaMensagem = conversa.Mensagens.LastOrDefault(
+            mensagem => !string.IsNullOrWhiteSpace(mensagem.Conteudo));
+
+        return ultimaMensagem?.Conteudo ?? "Conversa sem mensagens.";
+    }
+
+    private async Task ExcluirAsync(Guid id)
+    {
+        await Historico.ExcluirAsync(id);
+        _conversas.RemoveAll(conversa => conversa.Id == id);
+    }
+
+    private void IniciarNovoChat() => Navigation.NavigateTo($"/chat/new/{Guid.NewGuid()}");
+}

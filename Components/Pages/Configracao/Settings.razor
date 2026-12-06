@@ -1,0 +1,239 @@
+﻿@page "/configuracoes"
+@inject IJSRuntime JS
+
+<PageTitle>Configurações - NovaAI</PageTitle>
+
+<div class="settings-page">
+    <nav class="settings-sidebar" aria-label="Seções de configurações">
+        <span class="settings-sidebar-title">Configurações</span>
+        <a class="settings-nav-link" href="/configuracoes#geral">Geral</a>
+        <a class="settings-nav-link" href="/configuracoes#aparencia">Aparência</a>
+        <a class="settings-nav-link" href="/configuracoes#inteligencia-artificial">Inteligência Artificial</a>
+        <a class="settings-nav-link" href="/configuracoes#conexoes">Conexões &amp; API</a>
+    </nav>
+
+    <div class="main-content">
+        <div class="top-row">
+            <div class="d-flex align-center gap-2">
+                <FluentBadge Appearance="BadgeAppearance.Filled" Color="BadgeColor.Brand" class="badge-accent">
+                    <FluentIcon Value="@(new Icons.Filled.Size12.CheckmarkCircle())" /> v2.4.0-preview
+                </FluentBadge>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="container-narrow">
+                <div class="d-flex justify-between align-center mb-6">
+                    <div>
+                        <h1>Configurações</h1>
+                        <p class="m-0 text-secondary">Gerencie suas preferências do sistema, modelos de IA e integrações de rede.</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <FluentButton Appearance="ButtonAppearance.Default" IconStart="@(new Icons.Regular.Size16.ArrowCounterclockwise())" @onclick="RestoreDefaults">Restaurar Padrão</FluentButton>
+                        <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size16.Save())" @onclick="SaveChanges">Salvar Alterações</FluentButton>
+                    </div>
+                </div>
+
+                @if (_showSuccessAlert)
+                {
+                    <div class="alert alert-success mb-6 animate-fade-in d-flex align-center justify-between">
+                        <div class="d-flex align-center gap-2">
+                            <FluentIcon Value="@(new Icons.Filled.Size20.CheckmarkCircle())" Color="Color.Success" />
+                            <span>Configurações salvas com sucesso no servidor!</span>
+                        </div>
+                        <FluentButton Appearance="ButtonAppearance.Transparent" IconEnd="@(new Icons.Regular.Size16.Dismiss())" @onclick="() => _showSuccessAlert = false" />
+                    </div>
+                }
+
+                <div class="settings-grid">
+                    <!-- Seção Geral -->
+                    <div id="geral" class="card mb-4 settings-section @(_expandedGeneral ? "" : "collapsed")">
+                        <div class="card-header d-flex justify-between align-center cursor-pointer" @onclick="() => _expandedGeneral = !_expandedGeneral">
+                            <div class="d-flex align-center gap-3">
+                                <div class="settings-icon-wrapper">
+                                    <span aria-hidden="true">&#9881;</span>
+                                </div>
+                                <div>
+                                    <h3 class="card-title mb-0">Geral</h3>
+                                    <span class="text-xs text-tertiary">Idioma, comportamento e inicialização</span>
+                                </div>
+                            </div>
+                            @if (_expandedGeneral)
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronUp())" />
+                            }
+                            else
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronDown())" />
+                            }
+                        </div>
+                        @if (_expandedGeneral)
+                        {
+                            <div class="card-body animate-fade-in">
+                                <div class="mb-4">
+                                    <label class="form-label">Idioma do Sistema</label>
+                                    <select class="form-control" @bind="_selectedLanguage">
+                                        <option value="pt-BR">Português (Brasil)</option>
+                                        <option value="en-US">English (United States)</option>
+                                        <option value="es-ES">Español</option>
+                                    </select>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">Nome do Workspace</label>
+                                    <input type="text" class="form-control" @bind="_workspaceName" placeholder="Ex: NovaAI Dev Hub" />
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input type="checkbox" class="form-check-input" id="checkAnalytics" @bind="_shareAnalytics" />
+                                    <label class="form-check-label" for="checkAnalytics">Compartilhar dados de telemetria anônimos para melhorias</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="checkUpdates" @bind="_autoUpdate" />
+                                    <label class="form-check-label" for="checkUpdates">Verificar e instalar atualizações automaticamente</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Seção Aparência -->
+                    <div id="aparencia" class="card mb-4 settings-section @(_expandedAppearance ? "" : "collapsed")">
+                        <div class="card-header d-flex justify-between align-center cursor-pointer" @onclick="() => _expandedAppearance = !_expandedAppearance">
+                            <div class="d-flex align-center gap-3">
+                                <div class="settings-icon-wrapper">
+                                    <span aria-hidden="true">&#9790;</span>
+                                </div>
+                                <div>
+                                    <h3 class="card-title mb-0">Aparência</h3>
+                                    <span class="text-xs text-tertiary">Temas, fontes e efeitos visuais</span>
+                                </div>
+                            </div>
+                            @if (_expandedAppearance)
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronUp())" />
+                            }
+                            else
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronDown())" />
+                            }
+                        </div>
+                        @if (_expandedAppearance)
+                        {
+                            <div class="card-body animate-fade-in">
+                                <div class="mb-4">
+                                    <label class="form-label">Esquema de Cores</label>
+                                    <div class="theme-options">
+                                        <div class="theme-card @(_theme == "dark" ? "active" : "")" @onclick='() => _theme = "dark"'>
+                                            <div class="theme-preview dark-preview"></div>
+                                            <span>Dark Neon</span>
+                                        </div>
+                                        <div class="theme-card @(_theme == "midnight" ? "active" : "")" @onclick='() => _theme = "midnight"'>
+                                            <div class="theme-preview midnight-preview"></div>
+                                            <span>Midnight Void</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">Intensidade do Brilho de Fundo (@(_glowIntensity)%)</label>
+                                    <input type="range" min="0" max="100" class="form-range" @bind="_glowIntensity" />
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="checkAnimations" @bind="_enableAnimations" />
+                                    <label class="form-check-label" for="checkAnimations">Habilitar animações avançadas na interface</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Seção IA -->
+                    <div id="inteligencia-artificial" class="card mb-4 settings-section @(_expandedAI ? "" : "collapsed")">
+                        <div class="card-header d-flex justify-between align-center cursor-pointer" @onclick="() => _expandedAI = !_expandedAI">
+                            <div class="d-flex align-center gap-3">
+                                <div class="settings-icon-wrapper">
+                                    <span aria-hidden="true">&#10022;</span>
+                                </div>
+                                <div>
+                                    <h3 class="card-title mb-0">Inteligência Artificial</h3>
+                                    <span class="text-xs text-tertiary">Parâmetros de inferência e modelos</span>
+                                </div>
+                            </div>
+                            @if (_expandedAI)
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronUp())" />
+                            }
+                            else
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronDown())" />
+                            }
+                        </div>
+                        @if (_expandedAI)
+                        {
+                            <div class="card-body animate-fade-in">
+                                <div class="mb-4">
+                                    <label class="form-label">Modelo Padrão de Linguagem</label>
+                                    <select class="form-control" @bind="_selectedModel">
+                                        <option value="nova-pro-v2">Nova-Pro 2.5 (Avançado)</option>
+                                        <option value="nova-flash-v1">Nova-Flash 1.8 (Ultra Rápido)</option>
+                                        <option value="gpt-4o-custom">GPT-4o Custom Core</option>
+                                    </select>
+                                </div>
+                                <div class="mb-4">
+                                    <div class="d-flex justify-between align-center mb-1">
+                                        <label class="form-label mb-0">Temperatura (Criatividade): @_temperature</label>
+                                    </div>
+                                    <input type="range" min="0" max="1" step="0.05" class="form-range" @bind="_temperature" />
+                                    <small class="text-tertiary">Valores baixos geram respostas determinísticas; valores altos aumentam a criatividade.</small>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">System Prompt Global</label>
+                                    <textarea class="form-control" rows="3" @bind="_systemPrompt" placeholder="Instruções base para todas as conversas..."></textarea>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Seção Conexões -->
+                    <div id="conexoes" class="card mb-4 settings-section @(_expandedConnections ? "" : "collapsed")">
+                        <div class="card-header d-flex justify-between align-center cursor-pointer" @onclick="() => _expandedConnections = !_expandedConnections">
+                            <div class="d-flex align-center gap-3">
+                                <div class="settings-icon-wrapper">
+                                    <span aria-hidden="true">&#8644;</span>
+                                </div>
+                                <div>
+                                    <h3 class="card-title mb-0">Conexões & API</h3>
+                                    <span class="text-xs text-tertiary">Chaves de acesso, proxies e endpoints</span>
+                                </div>
+                            </div>
+                            @if (_expandedConnections)
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronUp())" />
+                            }
+                            else
+                            {
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChevronDown())" />
+                            }
+                        </div>
+                        @if (_expandedConnections)
+                        {
+                            <div class="card-body animate-fade-in">
+                                <div class="mb-4">
+                                    <label class="form-label">Endpoint da API NovaAI</label>
+                                    <input type="text" class="form-control" @bind="_apiUrl" placeholder="https://api.novaai.dev/v1" />
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">Chave de API Master (Bearer Token)</label>
+                                    <div class="d-flex gap-2">
+                                        <input type="password" class="form-control" @bind="_apiKey" placeholder="nv-live_****************************" />
+                                        <FluentButton Appearance="ButtonAppearance.Default" IconStart="@(new Icons.Regular.Size20.Copy())" @onclick="CopyApiKey">Copiar</FluentButton>
+                                    </div>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="checkSsl" @bind="_verifySsl" />
+                                    <label class="form-check-label" for="checkSsl">Verificar certificado SSL/TLS de conexões customizadas</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

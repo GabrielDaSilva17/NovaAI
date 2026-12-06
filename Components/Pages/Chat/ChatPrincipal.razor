@@ -1,0 +1,121 @@
+﻿@page "/"
+@page "/chat/{ConversationId:guid}"
+@page "/chat/new/{NewChatId:guid}"
+@using NovaAI.Models
+
+<PageTitle>NovaAI</PageTitle>
+
+<div class="chat-layout">
+
+    <div class="chat-messages" @ref="_areaMensagens">
+        @if (_mensagens.Count == 0)
+        {
+            <div class="chat-vazio">
+                <h1 class="chat-vazio-titulo text-gradient">Como posso ajudar hoje?</h1>
+
+                <div class="chat-sugestoes">
+                    @foreach (var sugestao in _sugestoes)
+                    {
+                        <button type="button" class="chip" @onclick="() => UsarSugestaoAsync(sugestao)">
+                            @sugestao
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="chat-thread">
+                @foreach (var msg in _mensagens)
+                {
+                    <div class="message @(msg.Papel == PapelMensagem.Usuario ? "message-user" : "message-assistant")" @key="msg.Id">
+
+                        @if (msg.Papel == PapelMensagem.Assistente)
+                        {
+                            <div class="message-avatar">
+                                <FluentIcon Icon="@(Icons.Regular.Size16.Sparkle)" />
+                            </div>
+                        }
+
+                        <div class="message-bubble">
+                            @if (msg.Papel == PapelMensagem.Assistente && string.IsNullOrEmpty(msg.Conteudo))
+                            {
+                                <div class="typing-indicator"><span></span><span></span><span></span></div>
+                            }
+                            else
+                            {
+                                @msg.Conteudo
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="chat-input-wrapper">
+
+        @if (_menuAberto)
+        {
+            <div class="caixa-fundo" @onclick="FecharMenu"></div>
+        }
+
+        <div class="caixa-chat">
+
+            <textarea @ref="_campoTexto"
+                      @bind="_texto"
+                      @bind:event="oninput"
+                      rows="1"
+                      placeholder="Pergunte alguma coisa à NovaAI"
+                      aria-label="Mensagem"></textarea>
+
+            <div class="caixa-barra">
+
+                <div class="caixa-ferramentas">
+                    <button type="button"
+                            class="caixa-acao"
+                            @onclick="AlternarMenu"
+                            title="Adicionar"
+                            aria-label="Adicionar"
+                            aria-expanded="@(_menuAberto ? "true" : "false")">
+                        <FluentIcon Icon="@(Icons.Regular.Size20.Add)" />
+                    </button>
+
+                    @if (_menuAberto)
+                    {
+                        <div class="caixa-menu" role="menu">
+                            <button type="button" class="caixa-menu-item" role="menuitem" @onclick="FecharMenu">
+                                <FluentIcon Icon="@(Icons.Regular.Size20.Attach)" />
+                                <span>Anexar arquivo</span>
+                            </button>
+                            <button type="button" class="caixa-menu-item" role="menuitem" @onclick="FecharMenu">
+                                <FluentIcon Icon="@(Icons.Regular.Size20.Image)" />
+                                <span>Adicionar imagem</span>
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                @if (_respondendo)
+                {
+                    <button type="button" class="caixa-enviar caixa-parar" @onclick="Parar"
+                            title="Parar resposta" aria-label="Parar resposta">
+                        <FluentIcon Icon="@(Icons.Regular.Size20.Stop)" />
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="caixa-enviar" @onclick="EnviarAsync"
+                            disabled="@(!PodeEnviar)" title="Enviar" aria-label="Enviar">
+                        <FluentIcon Icon="@(Icons.Regular.Size20.Send)" />
+                    </button>
+                }
+
+            </div>
+        </div>
+
+        <p class="chat-aviso">A NovaAI pode cometer erros. Confira informações importantes.</p>
+
+    </div>
+
+</div>

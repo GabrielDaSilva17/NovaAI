@@ -1,0 +1,55 @@
+@inject NavigationManager Navigation
+
+<aside class="sidebar @(_colapsada ? "sidebar-collapsed" : "")">
+
+    <div class="sidebar-header">
+        <button type="button"
+                class="sidebar-toggle"
+                @onclick="Alternar"
+                title="@(_colapsada ? "Expandir menu" : "Recolher menu")"
+                aria-label="@(_colapsada ? "Expandir menu" : "Recolher menu")"
+                aria-expanded="@(!_colapsada)">
+            <FluentIcon Icon="@(Icons.Regular.Size20.Navigation)" />
+        </button>
+
+        <a href="/" class="sidebar-brand sidebar-label">
+            <span>NovaAI</span>
+        </a>
+    </div>
+
+    <div class="sidebar-section">
+        <button type="button" class="sidebar-item sidebar-new"
+                title="@(_colapsada ? "Novo chat" : null)"
+                @onclick="IniciarNovoChat">
+            <FluentIcon Icon="@(Icons.Regular.Size20.Add)" />
+            <span class="sidebar-label">Novo chat</span>
+        </button>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Histórico</div>
+
+        <NavLink class="sidebar-item" href="/chat"
+                 title="@(_colapsada ? "Histórico" : null)">
+            <FluentIcon Icon="@(Icons.Regular.Size20.Chat)" />
+            <span class="sidebar-label">Histórico</span>
+        </NavLink>
+    </div>
+
+    <div class="sidebar-footer">
+        <NavLink class="sidebar-item" href="/configuracoes"
+                 title="@(_colapsada ? "Configurações" : null)">
+            <FluentIcon Icon="@(Icons.Regular.Size20.Settings)" />
+            <span class="sidebar-label">Configurações</span>
+        </NavLink>
+    </div>
+
+</aside>
+
+@code {
+    private bool _colapsada;
+
+    private void Alternar() => _colapsada = !_colapsada;
+
+    private void IniciarNovoChat() => Navigation.NavigateTo($"/chat/new/{Guid.NewGuid()}");
+}
