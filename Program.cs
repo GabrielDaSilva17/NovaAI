@@ -1,12 +1,17 @@
 using Microsoft.FluentUI.AspNetCore.Components;
 using MudBlazor.Services;
 using NovaAI.Components;
+using Microsoft.EntityFrameworkCore;
+using NovaAI.Data;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddFluentUIComponents();
 builder.Services.AddScoped<NovaAI.Services.IChatService, NovaAI.Services.ChatServiceFake>();
+builder.Services.AddDbContext<NovaAiDbContext>(options =>
+    options.UseSqlite("Data Source=novaai.db"));
+
 builder.Services.AddScoped<NovaAI.Services.ChatHistoryStore>();
 // Add services to the container.
 builder.Services.AddRazorComponents()
